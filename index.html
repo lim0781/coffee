@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>나에게 맞는 원두 찾기</title>
+<meta name="description" content="질문 8개로 내 커피 취향에 맞는 원두를 찾아보세요.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="원두 찾기">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--panel:light-dark(#f5f5f7,#1c1c1e);--card:light-dark(#fff,#2a2a2d);--ink:light-dark(#1d1d1f,#f5f5f7);--sub:light-dark(#6a6a70,#a1a1a6);--line:light-dark(#d9d9de,#424245);--accent:light-dark(#1d4b3c,#94cbb3);--on:light-dark(#fff,#0b2019);--deep:#1d4b3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:20.6px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.012em;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,dl,dd{margin:0}p,small,strong,dd,td{text-wrap:pretty}.ln,h2 span{display:block}.ln+.ln{margin-top:.18em}h1,h2,h3{text-wrap:balance;letter-spacing:-.03em;line-height:1.16;outline:0}
+h1{font-size:clamp(41.1px,7.3vw,62.9px);font-weight:700}h2{font-size:clamp(29px,4.4vw,38.7px);font-weight:700}
+h1 span,h2 span{color:var(--sub)}
+button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.in{max-width:1080px;margin-inline:auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:99px;background:var(--accent);color:var(--on);font-weight:600;transition:transform .15s}
+.pill.quiet{background:var(--panel);color:var(--ink)}.pill:active{transform:scale(.97)}
+.link{color:var(--accent);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+.view{animation:rise .38s cubic-bezier(.2,.7,.2,1)}@keyframes rise{from{opacity:0;transform:translateY(14px)}}@keyframes fromR{from{opacity:.3;transform:translateX(60%)}}@keyframes fromL{from{opacity:.3;transform:translateX(-60%)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding-top:env(safe-area-inset-top,0px)}
+.nav .in{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px}
+.nav button{min-height:44px;font-size:18.2px;font-weight:600}
+.nav .link{font-weight:500}.nav nav{display:flex;gap:22px}.nav nav button{color:var(--sub)}.nav nav [aria-current]{color:var(--ink)}
+.bar{height:3px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s cubic-bezier(.2,.7,.2,1)}
+</style>
+<header class="nav"><div class="in"><nav><button id="navL">원두 찾기</button><button id="navM" data-act="machines">머신 소개</button></nav><button id="navR" class="link"></button></div><div class="bar" id="bar" role="progressbar" aria-label="진단 진행" aria-valuemin="0" aria-valuemax="8" hidden><i></i></div></header>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+
+<style>
+main{overflow-x:clip;touch-action:pan-y pinch-zoom;min-height:80vh}.shelf,.picks{touch-action:pan-x pan-y pinch-zoom}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.hero{display:grid;gap:24px;padding-block:clamp(28px,5vw,56px) 0}
+.hero p{color:var(--sub);font-size:23px;margin-top:14px;max-width:30em}
+.hero .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.stage{position:relative;border-radius:28px;background:#e6e6dc;height:clamp(250px,40vw,400px);overflow:hidden;display:flex;justify-content:center;align-items:flex-end}
+.stage svg{flex:none;height:92%;width:auto;margin-inline:-3.5%}
+.stage svg:nth-child(2){height:103%;z-index:1;margin-bottom:-1%}
+.sec{padding-top:clamp(44px,7vw,80px)}
+.shelf{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:20px;scrollbar-width:none;padding-block:6px 14px;padding-inline:max(20px,calc((100% - 1080px)/2 + 20px));scroll-padding-inline:max(20px,calc((100% - 1080px)/2 + 20px))}
+.shelf::-webkit-scrollbar{display:none}
+.bean{flex:0 0 min(310px,80vw);height:450px;border-radius:22px;padding:24px 24px 0;scroll-snap-align:start;display:flex;flex-direction:column;overflow:hidden;color:#1d1d1f;transition:transform .3s}
+.bean small{font-size:16.9px;font-weight:600;color:#4b4146}.bean b{font-size:26.6px;line-height:1.25;letter-spacing:-.03em;margin-top:6px}
+.bean em{font-style:normal;font-size:18.2px;color:#4b4146;margin-top:8px}
+.bean svg{height:250px;width:100%;margin-top:auto;margin-bottom:-22px;flex:none}
+@media(hover:hover){.bean:hover{transform:scale(1.015)}}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px}
+.arrows{display:flex;gap:8px;flex:none}.arrows button{width:44px;height:44px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+@media(max-width:600px){.arrows{display:none}}
+.traits{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}
+.traits div{background:var(--panel);border-radius:22px;padding:24px}.traits h3{font-size:24.2px}.traits p{color:var(--sub);font-size:19.4px;margin-top:8px}
+.last{display:grid;grid-template-columns:96px 1fr;gap:20px;align-items:center;width:100%;background:var(--panel);border-radius:22px;padding:18px 24px 18px 18px;margin-top:24px}
+.last span{border-radius:16px;height:104px;display:grid;place-items:end center;overflow:hidden}.last svg{height:94px}
+.last small{color:var(--sub);font-size:16.9px;display:block}.last b{font-size:23px;line-height:1.3;display:block;margin-top:2px}
+.foot{color:var(--sub);font-size:15.7px;margin-top:56px;padding-top:18px;border-top:1px solid var(--line)}
+@media(min-width:760px){.hero{grid-template-columns:1fr 1.1fr;align-items:center}}
+
+.quiz{display:grid;gap:28px;padding-block:clamp(28px,6vw,72px)}
+.quiz .n{color:var(--sub);font-weight:600;font-size:18.2px;margin-bottom:10px}
+.quiz h1{font-size:clamp(36.3px,5.6vw,53.2px)}.quiz p{color:var(--sub);margin-top:14px}
+.opts{display:grid;gap:12px;align-content:start}
+.opt{display:grid;grid-template-columns:1fr 24px;gap:14px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:18px 20px;min-height:84px;box-shadow:0 0 0 0 var(--accent);transition:box-shadow .15s,border-color .15s}
+.opt b{display:block;font-size:21.8px;font-weight:600;line-height:1.35}.opt small{display:block;color:var(--sub);font-size:18.2px;margin-top:2px}
+.opt i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent}
+.opt[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt[aria-pressed=true] i{background:var(--accent);border-color:var(--accent);color:var(--on)}
+@media(hover:hover){.opt:hover{border-color:var(--accent)}}
+@media(min-width:860px){.quiz{grid-template-columns:1fr 1.05fr;gap:64px}}
+
+.top{border-radius:28px;color:#1d1d1f;overflow:hidden;display:grid;margin-top:12px}
+.top>div{padding:clamp(28px,5vw,52px);padding-bottom:20px}.top small{font-size:19.4px;font-weight:600;color:#4b4146}
+.top h1{font-size:clamp(37.5px,6.1vw,55.7px);margin-top:8px}.top p{margin-top:14px;color:#3d3539}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.tags span{background:#ffffffb3;border-radius:99px;padding:6px 14px;font-size:18.2px;font-weight:500}
+.top svg{height:clamp(260px,40vw,390px);width:100%;align-self:end;margin-bottom:-28px}
+@media(min-width:760px){.top{grid-template-columns:1.25fr 1fr}.top>div{padding-bottom:clamp(28px,5vw,52px)}}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:20px}
+.bento>div{background:var(--panel);border-radius:22px;padding:24px;grid-column:span 2}
+.bento .w3{grid-column:span 3}.bento .w6{grid-column:span 6}
+.bento dt{color:var(--sub);font-size:18.2px;font-weight:500}.bento dd{font-size:23px;font-weight:600;line-height:1.4;margin-top:4px}
+@media(max-width:760px){.bento{gap:12px}.bento>div,.bento .w3{grid-column:span 3}.bento>div.w6{grid-column:span 6}}
+@media(max-width:460px){.bento>div,.bento .w3{grid-column:span 6;padding:20px}}
+.meter{display:grid;grid-template-columns:max-content 1fr 40px;gap:14px;align-items:center;padding-block:9px;font-weight:600}
+.meter i{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.meter i::after{content:"";display:block;height:100%;width:var(--v);background:var(--c);border-radius:9px;animation:grow .9s cubic-bezier(.2,.7,.2,1)}@keyframes grow{from{width:0}}
+.meter span:first-child{min-width:3.2em;white-space:nowrap}.meter span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+.search{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}.search .pill{background:var(--card)}
+.picks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:14px 20px}.picks::-webkit-scrollbar{display:none}
+.picks button{flex:none;min-height:44px;padding:0 20px;border-radius:99px;background:var(--panel);font-size:19.4px;font-weight:600;transition:background .2s,color .2s}.picks [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:460px){.picks button{padding:0 15px;font-size:18.2px}}
+.soon{background:var(--panel);border-radius:28px;padding:clamp(48px,9vw,96px) 24px;text-align:center}.soon p{color:var(--sub);margin-top:10px}
+.mhead{padding-top:clamp(12px,2vw,24px)}.mhead p{color:var(--sub);font-size:23px;margin-top:14px;max-width:32em}
+.mach{padding-top:clamp(28px,4vw,40px)}.mach{animation:rise .38s cubic-bezier(.2,.7,.2,1)}
+.mtop{background:#f1efe8;color:#1d1d1f;border-radius:28px;overflow:hidden;display:grid;align-items:center}
+.mtop>div{padding:clamp(28px,5vw,52px)}.mtop small{color:#1d4b3c;font-size:19.4px;font-weight:600}.mtop h2{font-size:clamp(37.5px,6.1vw,55.7px);margin-top:8px}.mtop p{color:#454a47;margin-top:14px}
+.mtop img{display:block;margin:auto;max-width:100%;max-height:clamp(300px,46vw,500px);padding:28px;filter:drop-shadow(0 14px 14px #4a2d1840)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:20px;border-block:1px solid var(--line)}.stats div{padding:22px 20px}.stats div+div{border-left:1px solid var(--line)}.stats b{display:block;font-size:clamp(26.6px,4.8vw,43.6px);line-height:1.15;letter-spacing:-.03em;color:var(--accent)}.stats span{display:block;color:var(--sub);font-size:18.2px;line-height:1.4;margin-top:6px}
+.parts{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:20px}
+.part{background:var(--panel);border-radius:22px;overflow:hidden;grid-column:span 2}.part.w3{grid-column:span 3}.part.w6{grid-column:span 6}
+.part figure{margin:0;position:relative;background:#f6ecdd;aspect-ratio:3/2;overflow:hidden;color:#1d1d1f}.part figure img{width:100%;height:100%;object-fit:cover;display:block}
+.part figure>span,.chip{position:absolute;background:#fff;color:#1d1d1f;border:1.5px solid #1d4b3c;border-radius:99px;padding:3px 11px;font-size:16.9px;font-weight:600;line-height:1.4;white-space:nowrap}.part figure>span{transform:translate(-50%,-50%)}.part.list figure>span{transform:translate(0,-50%);min-width:10.4em}
+.chip{left:14px;bottom:14px;background:#1d4b3c;color:#fff}
+.part>div{padding:22px 24px 26px}.part h3{font-size:29px}.part strong{display:block;color:var(--accent);font-size:20.6px;line-height:1.4;margin-top:6px}.part p{color:var(--sub);font-size:19.4px;margin-top:8px}
+.part.wide{display:block!important;padding-bottom:24px}.part.wide>small{display:block;color:var(--sub);font-size:15.7px;padding:16px 24px 0}
+.part.wide>.roast{padding:0 34px}.part.wide>small{padding-inline:34px!important}.graph{position:relative;height:clamp(250px,34vw,360px);border-radius:18px 18px 0 0;overflow:hidden}.graph svg{position:absolute;inset:0;width:100%;height:100%}
+.graph img{position:absolute;width:clamp(30px,5.4vw,58px);transform:translate(-50%,-50%);filter:drop-shadow(0 4px 4px #0004)}
+.graph::after{content:"";position:absolute;left:66.7%;top:0;bottom:0;border-left:2px dashed #1d4b3c}.graph em{position:absolute;bottom:12px;transform:translate(-50%,0);z-index:1;background:#1d4b3c;color:#fff;font-style:normal;font-size:16.9px;font-weight:600;border-radius:99px;padding:3px 12px;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);color:#1d1d1f;border-radius:0 0 18px 18px;overflow:hidden}.steps>div{padding:16px 18px 18px;background:#c5dfec}.steps>div:nth-child(2){background:#f3dc9f}.steps>div:nth-child(3){background:#efba90}.steps b{font-size:20.9px}
+.steps dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-top:8px;font-size:17.6px;line-height:1.4}.steps dt{font-weight:700;color:#1d3b30}
+.key{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;padding:12px 10px 0;font-size:16.5px;color:var(--sub)}.key span::before{content:"";display:inline-block;width:20px;border-top:4px solid #d24e14;margin-right:7px;vertical-align:middle}.key span+span::before{border-top:2px dashed #7f8c96}
+.roast h4{margin:30px 0 14px;font-size:24.2px;letter-spacing:-.03em;text-wrap:balance}
+.ends{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.ends>div{background:var(--card);border-radius:18px;padding:20px}.ends>div>img{width:52px;display:block;margin-bottom:10px;filter:drop-shadow(0 4px 4px #0003)}.ends b{font-size:20.9px}.ends p{min-height:2.9em;margin:4px 0 10px!important}
+.lv{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:8px;font-size:16.9px;font-weight:600;padding:4px 0}.lv i{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.lv u,.lv s{height:11px;border-radius:6px;background:var(--line);text-decoration:none}.lv u{background:#e0a21b}.lv+.lv u{background:#d9703c}.lv+.lv+.lv u{background:light-dark(#6b3b28,#c08a6c)}
+.cmp{margin-top:52px}.cmp h3{font-size:33.9px}.cmp>p{color:var(--sub);font-size:16.9px;margin-top:12px}
+.tb{border:2px solid #1d4b3c;border-radius:22px;overflow:hidden;margin-top:18px}
+.cmp table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:20.6px;line-height:1.4}
+.cmp th,.cmp td{border:1px solid var(--line);padding:20px 18px;text-align:center;vertical-align:middle}.cmp tr>:first-child{border-left:0;width:20%}.cmp tr>:last-child{border-right:0;width:41%}.cmp thead th{border-top:0;vertical-align:bottom;font-size:23px;font-weight:700;background:var(--panel)}.cmp tbody tr:last-child>*{border-bottom:0}
+.cmp thead small{display:block;font-size:16.9px;font-weight:500;color:var(--sub);margin-top:2px}.cmp thead th:first-child{vertical-align:middle;font-size:19.4px;color:var(--sub)}
+.cmp thead th:last-child{background:#1d4b3c;color:#fff;font-size:26.6px;border-color:#1d4b3c}.cmp thead th:last-child small{color:#d5e4db}.cmp thead img{display:block;width:min(190px,100%);margin:0 auto 10px;height:116px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 6px #0004)}
+.cmp tbody th{font-weight:700;background:var(--panel)}.ri{display:block;width:34px;height:34px;margin:0 auto 6px;color:var(--accent)}.cmp tbody b,.cmp tbody small{display:block}.cmp tbody b{font-size:21.5px;font-weight:700;line-height:1.35;text-wrap:balance}.cmp tbody small{font-size:18.2px;line-height:1.45;color:var(--sub);margin-top:5px;font-weight:500;text-wrap:balance}
+.cmp tbody td:last-child{background:#e9f1ec;color:#1d1d1f;border-color:#c0d3c8}.cmp tbody td:last-child small{color:#45564e}.cmp td svg{display:block;width:26px;height:26px;margin:0 auto 7px}
+.cls{background:linear-gradient(135deg,#24594a,#143a2e);color:#f4f1e8;border-radius:22px;padding:26px 28px;margin-top:20px}.cls h3{color:#e9d6a6;font-size:26.6px}.cls p{margin-top:8px;font-size:21.8px}
+@media(min-width:760px){.part.w6{display:grid;grid-template-columns:1.35fr 1fr;align-items:center}.part.w6>div{padding:28px 34px}.part.w6 h3{font-size:38.7px}.part.w6 strong{font-size:23px}}
+@media(max-width:760px){.parts{gap:12px}.part{grid-column:span 3}.part.end{grid-column:span 6}}
+@media(max-width:760px){.steps>div{padding:14px 12px}.steps dl{grid-template-columns:1fr;gap:0}.steps dd{margin-bottom:7px}.ends>div{padding:16px 14px}}
+@media(max-width:560px){.part.wide>.roast{padding:0 16px}.part.wide>small{padding-inline:24px!important}.steps{grid-template-columns:1fr}.steps>div{padding:14px 16px}.steps dl{grid-template-columns:auto 1fr;gap:3px 10px}.steps dd{margin:0}.ends{grid-template-columns:1fr}.ends>div{display:grid;grid-template-columns:56px 1fr;column-gap:14px}.ends>div>img{grid-row:1/3;width:46px;margin:2px 0 0}.ends p{min-height:0}.ends .lv{grid-column:1/3}.graph em{font-size:14.5px;padding:2px 9px}}
+@media(max-width:560px){.parts .part{grid-column:span 6}.stats{grid-template-columns:1fr}.stats div{padding:14px 2px;display:grid;grid-template-columns:42% 1fr;gap:10px;align-items:center}.stats div+div{border-left:0;border-top:1px solid var(--line)}.stats span{margin:0}.cmp table{font-size:16.9px}.cmp th,.cmp td{padding:14px 7px}.cmp thead th,.cmp thead th:first-child{font-size:16.9px}.cmp thead small{font-size:14.5px}.cmp thead th:last-child{font-size:19.4px}.cmp tbody b{font-size:17.6px}.cmp tbody small{font-size:15.7px}.cmp tbody th{font-size:15.7px}.cmp tr>:first-child{padding-inline:3px}.cmp tbody td{padding-inline:6px}.cmp thead img{height:72px}.part figure>span,.chip{font-size:15.7px;padding:2px 9px}.part.list figure>span{left:1.5%!important;font-size:13px;min-width:0;padding:2px 7px;letter-spacing:-.04em}}
+@media(min-width:760px){.mtop{grid-template-columns:1fr 1.15fr}.mtop>div{padding-right:0}}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.note{color:var(--sub);font-size:18.2px;margin-top:28px;max-width:46em}
+#toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);border-radius:99px;padding:12px 22px;font-size:18.2px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;width:max-content;max-width:calc(100vw - 40px);z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+
+<script>
+{
+/* ───────── 원두 데이터: 내용을 바꾸려면 여기를 수정하세요 ───────── */
+const profiles = {
+  nutty:{name:"브라질 세하도 미네이로 카투아이 내추럴",type:"고소하고 편안한 취향",
+    subtitle:"견과류·밀크초콜릿·카라멜처럼 편안하고 고소한 풍미를 좋아하는 분께 잘 맞는 원두 스타일입니다.",
+    tags:["아몬드","밀크초콜릿","카라멜","낮은 산미"],roast:"미디엄 ~ 미디엄 다크",origin:"브라질 · Cerrado Mineiro",variety:"Catuaí 계열",process:"Natural / Pulped Natural 계열",
+    tasting:"아몬드, 헤이즐넛, 밀크초콜릿, 카라멜, 은은한 건과일",brew:"아메리카노, 드립, 프렌치프레스",food:"버터 쿠키, 크루아상, 견과류 디저트",
+    scores:{acidity:25,body:78,sweet:72,roast:70},ground:"#f3dfc6",bag:"#c98744",shade:"#a96c30",mark:"#fff0db",meter:"#c98744"},
+  chocolate:{name:"콜롬비아 우일라 카투라 워시드",type:"달콤하고 밸런스 좋은 취향",
+    subtitle:"초콜릿과 카라멜의 단맛에 밝은 산미가 살짝 더해진 균형형 커피를 선호하는 분께 추천합니다.",
+    tags:["카라멜","초콜릿","붉은 과일","균형감"],roast:"미디엄",origin:"콜롬비아 · Huila",variety:"Caturra 계열",process:"Washed",
+    tasting:"카라멜, 밀크초콜릿, 체리, 감귤, 은은한 플로럴",brew:"핸드드립, 아메리카노, 라떼",food:"초콜릿, 치즈케이크, 구움과자",
+    scores:{acidity:48,body:63,sweet:84,roast:55},ground:"#e9d3c8",bag:"#6b3b28",shade:"#502a1b",mark:"#f0c9ae",meter:"#a8623f"},
+  fruity:{name:"에티오피아 예가체프 쿠루메 워시드",type:"상큼하고 화사한 취향",
+    subtitle:"레몬·베르가못·복숭아처럼 밝고 깨끗한 산미와 화사한 향을 즐기는 분께 잘 맞습니다.",
+    tags:["레몬","베르가못","복숭아","플로럴"],roast:"라이트 ~ 미디엄 라이트",origin:"에티오피아 · Yirgacheffe",variety:"Kurume 및 Ethiopian Landrace 계열",process:"Washed",
+    tasting:"레몬, 베르가못, 복숭아, 자스민, 홍차",brew:"핸드드립, 에어로프레스, 아이스 필터",food:"과일 타르트, 레몬 케이크, 요거트",
+    scores:{acidity:90,body:35,sweet:72,roast:25},ground:"#fdf0b8",bag:"#f3bd16",shade:"#d79d05",mark:"#fffbe6",meter:"#e0a800"},
+  floral:{name:"파나마 보케테 게이샤 워시드",type:"향긋하고 섬세한 취향",
+    subtitle:"강한 쓴맛보다 자스민·베르가못·차처럼 섬세하고 향기로운 커피를 선호하는 분께 어울립니다.",
+    tags:["자스민","베르가못","홍차","실키 바디"],roast:"라이트",origin:"파나마 · Boquete",variety:"Geisha / Gesha",process:"Washed",
+    tasting:"자스민, 베르가못, 오렌지 블라썸, 복숭아, 홍차",brew:"핸드드립, 클레버, 약한 농도의 필터 브루잉",food:"마들렌, 레몬 케이크, 담백한 디저트",
+    scores:{acidity:72,body:28,sweet:76,roast:18},ground:"#fbe1e8",bag:"#e58ba8",shade:"#cb6d8c",mark:"#fff5f8",meter:"#e07a9b"},
+  bold:{name:"인도네시아 수마트라 린통 웻헐드",type:"진하고 묵직한 취향",
+    subtitle:"쌉쌀한 다크초콜릿, 향신료, 허브와 묵직한 질감을 좋아하는 분께 추천하는 클래식한 스타일입니다.",
+    tags:["다크초콜릿","향신료","허브","묵직한 바디"],roast:"미디엄 다크 ~ 다크",origin:"인도네시아 · Sumatra / Lintong",variety:"Ateng·Typica 계열 등",process:"Wet-hulled (Giling Basah)",
+    tasting:"다크초콜릿, 스파이스, 시더, 허브, 흑설탕",brew:"에스프레소, 모카포트, 프렌치프레스",food:"티라미수, 다크초콜릿, 크림 디저트",
+    scores:{acidity:20,body:94,sweet:48,roast:90},ground:"#dcd6d2",bag:"#322b2c",shade:"#1d1819",mark:"#e2703a",meter:"#d0632f"},
+  juicy:{name:"에티오피아 구지 내추럴",type:"과일향이 화려한 개성파 취향",
+    subtitle:"딸기잼·블루베리·열대과일처럼 향미가 확실하고 기억에 남는 커피를 좋아하는 분께 잘 맞습니다.",
+    tags:["딸기","블루베리","열대과일","와이니"],roast:"라이트 ~ 미디엄 라이트",origin:"에티오피아 · Guji",variety:"Ethiopian Landrace 계열",process:"Natural",
+    tasting:"딸기, 블루베리, 망고, 와인, 꽃향, 높은 단맛",brew:"핸드드립, 에어로프레스, 아이스 필터",food:"베리 디저트, 초콜릿, 요거트",
+    scores:{acidity:76,body:52,sweet:90,roast:24},ground:"#ffd9d9",bag:"#d8374a",shade:"#b32438",mark:"#ffeceb",meter:"#d8374a"}
+};
+
+/* ───────── 질문: [제목, 설명, 원두 유형, 점수] ───────── */
+const questions = [
+ {q:"평소 커피에서 가장 먼저 끌리는 포인트는?",d:"정답은 없습니다. 평소 마실 때 가장 가까운 쪽을 골라주세요.",a:[
+   ["편안하고 고소한 맛","질리지 않고 자주 마실 수 있는 커피","nutty",3],["달콤하고 균형 잡힌 맛","초콜릿·카라멜처럼 부드러운 인상","chocolate",3],
+   ["상큼하고 향긋한 맛","과일처럼 산뜻하고 향이 살아있는 커피","fruity",3],["진하고 묵직한 맛","쌉쌀하고 존재감 있는 커피","bold",3]]},
+ {q:"커피의 산미는 어느 정도가 좋나요?",d:"산미는 레몬처럼 신맛만 뜻하기보다 밝고 생생한 인상까지 포함합니다.",a:[
+   ["거의 없는 게 좋아요","부드럽고 고소한 쪽","nutty",3],["살짝 있으면 좋아요","단맛과 균형을 이루는 정도","chocolate",3],
+   ["분명하게 느껴지는 게 좋아요","시트러스·베리 같은 산뜻함","fruity",3],["산미보다 향이 더 중요해요","섬세한 꽃·차 향이 우선","floral",3]]},
+ {q:"입안에서 느껴지는 질감은 어떤 쪽이 좋나요?",d:"바디감은 커피가 입안에서 얼마나 가볍거나 묵직하게 느껴지는지를 말합니다.",a:[
+   ["가볍고 깔끔하게","차처럼 산뜻한 질감","floral",3],["중간 정도","매일 마시기 편한 균형","chocolate",3],
+   ["부드럽고 묵직하게","고소한 여운이 오래","nutty",3],["아주 진하고 묵직하게","한 모금부터 강한 존재감","bold",3]]},
+ {q:"아래 향 중 가장 끌리는 것은?",d:"커피를 고른다고 생각하지 말고, 그냥 좋아하는 향을 선택해도 됩니다.",a:[
+   ["아몬드·헤이즐넛","고소하고 따뜻한 향","nutty",3],["초콜릿·카라멜","달콤하고 익숙한 향","chocolate",3],
+   ["오렌지·베리","상큼하고 생생한 과일 향","fruity",3],["꽃·홍차·허브","은은하고 섬세한 향","floral",3]]},
+ {q:"조금 특별한 향미의 커피는 어떤가요?",d:"가공 방식에 따라 커피에서 와인·열대과일·발효 향처럼 독특한 인상이 나타날 수 있습니다.",a:[
+   ["좋아요. 개성 강할수록 재밌어요","새로운 향미를 찾아 마시는 편","juicy",4],["가끔은 좋아요","너무 튀지만 않으면 괜찮아요","fruity",2],
+   ["익숙한 풍미가 더 좋아요","편안한 맛이 우선","chocolate",2],["별로예요","클래식하고 진한 맛 선호","bold",2]]},
+ {q:"로스팅 향과 쌉쌀함에 대한 취향은?",d:"일반적으로 로스팅이 진해질수록 로스티·쓴맛 인상은 커지고, 밝은 산미와 과일 인상은 줄어드는 경향이 있습니다.",a:[
+   ["쌉쌀한 로스팅 향이 좋아요","다크초콜릿처럼 진하게","bold",4],["적당히 고소하면 좋아요","너무 타거나 너무 시지 않게","nutty",3],
+   ["중간이 좋아요","단맛과 밸런스 중심","chocolate",3],["로스팅 향은 약한 게 좋아요","원두 고유 향을 더 느끼고 싶어요","floral",2]]},
+ {q:"커피를 가장 자주 마시는 방식은?",d:"추출 방식은 취향을 직접 결정하진 않지만, 선호 질감을 파악하는 데 도움이 됩니다.",a:[
+   ["라떼","우유와 섞여도 존재감 있는 맛","bold",2],["아메리카노","고소하고 편한 데일리 커피","nutty",2],
+   ["핸드드립","향미를 천천히 느끼는 편","floral",2],["아이스 브루 / 필터커피","향과 산뜻함을 선명하게","fruity",2]]},
+ {q:"마지막! 가장 마셔보고 싶은 설명은?",d:"첫인상만 보고 고르세요.",a:[
+   ["구운 견과류와 카라멜의 편안함","누구나 부담 없이 즐기기 좋은 스타일","nutty",4],["밀크초콜릿과 은은한 과일의 균형","달콤하고 부드러운 올라운더","chocolate",4],
+   ["복숭아·오렌지·베리가 터지는 느낌","밝고 화사한 스페셜티 스타일","fruity",4],["딸기잼·열대과일·와인 같은 향","향미가 확실한 개성파 스타일","juicy",4]]}
+];
+
+/* ───────── 수업에서 쓰는 머신 ─────────
+   cards: w=너비(2·3·6), img=그림, part=부품 이름(제목), hook=장점 한 줄, text=설명, chip=그림 왼쪽 위 표시, pins=그림 위 이름표 [가로%, 세로%, 글자]
+   lead가 없는 장비는 '준비 중'으로 표시됩니다 */
+/* 로스팅 단계: [이름, 원두 색, 향, 맛] / 볶음도: [그림 번호, 이름, 산미, 단맛, 쓴맛, 설명] (5점 기준의 예시) */
+const roastSteps=[["수분 감소","초록에서 노랑으로","풀 향, 건초 향","커피 맛은 아직 거의 없어요"],["메일라드 반응","노랑에서 연갈색으로","빵 굽는 향, 견과 향","고소함과 단맛의 바탕이 생겨요"],["캐러멜화","갈색이 점점 진하게","카라멜 향, 초콜릿 향","단맛에 쌉쌀함이 더해져요"]];
+const roastEnds=[[4,"약하게 볶으면",5,3,1,"꽃과 과일처럼 산뜻해요"],[5,"중간으로 볶으면",3,4,3,"카라멜과 견과처럼 균형 잡혀요"],[6,"진하게 볶으면",1,2,5,"다크초콜릿처럼 묵직해요"]];
+const curve=`<div class="roast"><div class="graph"><svg viewBox="0 0 640 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H213V260H0Z" fill="#d6e9f3"/><path d="M213 0H427V260H213Z" fill="#f8e7b9"/><path d="M427 0H640V260H427Z" fill="#f5cba8"/>
+  <path d="M0 65H640M0 130H640M0 195H640" stroke="#1d1d1f1f" vector-effect="non-scaling-stroke"/>
+  <path d="M0 40C30 150 60 214 100 208 200 196 330 112 640 50" fill="none" stroke="#4d5b66" stroke-width="2.5" stroke-dasharray="7 7" vector-effect="non-scaling-stroke"/>
+  <path d="M0 24C26 140 56 200 96 194 200 178 320 84 640 26" fill="none" stroke="#d24e14" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><em style="left:66.7%">1차 크랙</em>${[[5.5,53.6],[28,65.2],[50,43.6],[70,27.1],[83,18.7],[95,12.4]].map(([x,y],i)=>`<img decoding="sync" src="img/bean${i+1}.webp" alt="" style="left:${x}%;top:${y}%">`).join("")}</div>
+  <div class="steps">${roastSteps.map(([n,c,o,t])=>`<div><b>${n}</b><dl><dt>색</dt><dd>${c}</dd><dt>향</dt><dd>${o}</dd><dt>맛</dt><dd>${t}</dd></dl></div>`).join("")}</div>
+  <div class="key"><span>이번 로스팅</span><span>저장해 둔 지난 로스팅</span></div>
+  <h4>언제 멈추느냐에 따라 맛이 달라져요</h4>
+  <div class="ends">${roastEnds.map(([i,n,a,b,c,t])=>`<div><img decoding="sync" src="img/bean${i}.webp" alt=""><b>${n}</b><p>${t}</p>${[["산미",a],["단맛",b],["쓴맛",c]].map(([k,v])=>`<div class="lv"><span>${k}</span><i role="img" aria-label="5점 중 ${v}점">${"<u></u>".repeat(v)}${"<s></s>".repeat(5-v)}</i></div>`).join("")}</div>`).join("")}</div></div>`;
+const machines = [
+ {id:"espresso",tab:"에스프레소 머신",img:"img/m100.webp",alt:"은색과 검은색의 라심발리 M100 에스프레소 머신. 추출구마다 터치 화면이 달려 있다",kind:"홍대점 수업 장비",name:"라심발리 M100",
+  lead:"라심발리 창립 100주년을 기념한 플래그십 머신입니다. 전문 매장용 장비를 홍대점 수업에서 만나보세요.",
+  stats:[["1912년","이탈리아에서 시작된 브랜드"],["100주년","2012년 창립 100주년 기념 출시"],["플래그십","출시 당시 최상위급 상업용 머신"]],
+  cards:[
+   {w:6,img:"img/group.webp",part:"그룹헤드",hook:"추출구마다 온도를 따로 맞춰요",text:"커피가 추출되는 부분이에요. 사진처럼 93도, 92도, 91도로 맞출 수 있어요. 원두마다 알맞은 온도로 추출해요.",pins:[[14,52,"93℃"],[50,52,"92℃"],[86,52,"91℃"]]},
+   {w:3,img:"img/boilers.webp",part:"독립 보일러",hook:"연속으로 내려도 온도가 안정적이에요",text:"추출할 물을 미리 데워 둬요. 그룹마다 보일러가 따로 온도를 관리해요.",pins:[[28,92,"그룹 1"],[50,92,"그룹 2"],[72,92,"그룹 3"]]},
+   {w:3,img:"img/smart.webp",part:"스마트 보일러",hook:"스팀과 온수가 꾸준히 나와요",text:"물 보충과 열을 알아서 관리해요. 반복해서 써도 안정적으로 공급돼요.",pins:[[19,36,"물 보충"],[50,59,"온수"],[80,29,"스팀"]]},
+   {w:3,img:"img/porta.webp",part:"포터필터",hook:"원두의 맛이 만들어지는 곳",text:"곱게 간 원두를 담아 그룹헤드에 끼워요. 담는 양과 다지는 힘에 따라 맛이 달라져요."},
+   {w:3,img:"img/wand.webp",part:"스팀 완드",hook:"라떼의 부드러운 우유 거품",text:"뜨거운 스팀으로 우유 거품을 내요. 라떼와 카푸치노를 만들 때 써요."}],
+  table:{title:"내부 기술이 다릅니다",head:["비교 항목","싱글 보일러","라심발리 M100"],sub:["보일러 하나를 쓰는 기본형","홍대점 수업 장비"],img:"img/basic.webp",rows:[
+    ["추출 온도","보일러 하나로 번갈아 조절","추출은 약 93℃, 스팀은 약 120℃ 이상으로 바꿔가며 써요","추출구마다 따로 설정","원두에 맞는 온도를 그룹별로 유지해요"],
+    ["열 관리","추출·스팀이 보일러 공유","스팀을 쓴 뒤에는 추출 온도로 다시 식혀야 해요","추출수 예열 + 그룹별 보일러","연속으로 내려도 온도가 안정적이에요"],
+    ["스팀·온수","추출과 동시에 쓰기 어려움","스팀 온도까지 약 30초~1분을 기다려요","스마트 보일러가 열 관리","반복해서 써도 꾸준히 공급돼요"],
+    ["어울리는 곳","가정이나 작은 공간","한두 잔씩 천천히 내릴 때 알맞아요","커피를 많이 내리는 전문 매장","여러 잔을 이어서 내릴 때 알맞아요"]],
+   note:"싱글 보일러는 보일러 하나로 추출과 스팀을 번갈아 쓰는 기본형 머신 기준입니다. 온도와 대기 시간은 제품마다 다르고, 온도를 세밀하게 설정할 수 있는 모델도 있습니다."},
+  cls:"커피의 기초부터 차근차근 배워요. 기본기를 익힌 다음, 전문 매장용 플래그십 머신까지 직접 다뤄봐요."},
+ {id:"roaster",tab:"로스팅 머신",img:"img/s7x.webp",alt:"검은색 스트롱홀드 S7X 로스터. 화면에 온도 그래프가 떠 있고 앞쪽 통에 원두가 담겨 있다",kind:"전기식 스마트 로스터",name:"스트롱홀드 S7X",
+  lead:"생두를 볶아 원두로 만드는 머신입니다. 감에만 기대지 않고, 화면의 데이터를 보면서 로스팅을 배웁니다.",
+  stats:[["3가지 열","복사열, 대류열, 전도열을 함께 사용"],["100% 전기","가스 배관이 필요 없는 방식"],["150~850g","한 번에 볶을 수 있는 양"]],
+  cards:[
+   {w:2,img:"img/halogen.webp",chip:"복사열",part:"할로겐램프",hook:"빛으로 직접 익혀요",text:"램프의 열이 원두에 바로 닿아요."},
+   {w:2,img:"img/air.webp",chip:"대류열",part:"열풍",hook:"공기로 고르게 익혀요",text:"뜨거운 공기가 원두 사이를 순환해요."},
+   {w:2,end:1,img:"img/drum.webp",chip:"전도열",part:"드럼 히터",hook:"벽면의 열로 깊게 익혀요",text:"데워진 드럼에 닿으며 열이 전달돼요."},
+   {w:6,wide:curve,part:"터치스크린",hook:"원두가 볶이는 동안 맛이 변하는 과정이 보여요",text:"온도 변화를 실시간으로 확인하고, 지난 로스팅과 비교해요. 1차 크랙은 원두가 팝콘처럼 탁탁 터지는 순간이에요. 이때부터 언제 멈출지 정하며 맛을 만들어요.",note:"그래프와 맛 점수는 이해를 돕는 예시이며, 원두와 볶는 방식에 따라 달라집니다."},
+   {w:3,img:"img/heater.webp",pins:[[26,91,"가스 사용 안 함"],[75,91,"100% 전기 사용"]],part:"전기 히터",hook:"가스 배관 없이 볶아요",text:"가스 공사가 어려운 도심 매장에도 좋아요. 배기 설비와 전기 용량은 매장별로 확인해요."},
+   {w:3,img:"img/roastdrum.webp",pins:[[28,91,"150g 조금씩"],[72,91,"850g 넉넉히"]],part:"로스팅 드럼",hook:"조금씩 여러 번 볶아 비교해요",text:"로스터 안에서 원두가 볶이는 통이에요. 한 번에 150~850g을 볶을 수 있어요."}],
+  cls:"생두의 수분 감소, 메일라드 반응, 캐러멜화를 데이터로 따라가며 맛이 달라진 이유를 찾아봐요."},
+ {id:"filter",tab:"정수 필터",img:"img/brita.webp",alt:"나란히 연결된 브리타 정수 필터 두 개와 압력계가 달린 투명 필터",kind:"전문가용 정수 필터",name:"브리타 프로페셔널",
+  lead:"커피에 쓰는 물을 걸러주는 장비입니다. 커피의 대부분은 물이라, 물이 달라지면 같은 원두도 맛이 달라집니다.",
+  cards:[
+   {w:6,img:"img/layers.webp",part:"필터 카트리지",hook:"물이 한 층씩 지나며 깨끗해져요",text:"속에 역할이 다른 층이 들어 있어요. 물이 층을 지나며 단계별로 걸러져요.",list:1,pins:[[4,26,"1 프리필터: 큰 입자"],[4,48,"2 이온교환수지: 석회"],[4,70,"3 활성탄: 염소 냄새"]]},
+   {w:2,img:"img/resin.webp",part:"이온교환수지",hook:"석회 성분을 줄여요",text:"물속 탄산염 경도를 낮춰요. 맛의 균형을 잡기 좋은 물이 돼요.",pins:[[25,88,"석회 많은 물"],[75,88,"걸러진 물"]]},
+   {w:2,img:"img/carbon.webp",part:"활성탄",hook:"염소 냄새를 줄여요",text:"구멍 많은 숯이 냄새를 붙잡아요. 커피 향이 더 잘 느껴져요.",pins:[[25,88,"염소 냄새"],[75,88,"깨끗한 향"]]},
+   {w:2,end:1,img:"img/pipes.webp",part:"머신 내부 배관",hook:"커피 머신을 보호해요",text:"관 속에 석회가 덜 쌓여요. 그만큼 고장 걱정도 줄어요.",pins:[[25,88,"석회가 쌓인 관"],[75,88,"깨끗한 관"]]}],
+  cls:"물에 따라 추출이 어떻게 달라지는지 직접 비교해요. 맛이 흔들릴 때 원두와 분쇄도뿐 아니라 물까지 살펴봐요."}
+];
+
+/* 떨어지면 어색한 말은 줄이 바뀌어도 붙어 있게 묶습니다 */
+const glue=t=>t.replace(/(사진처럼|\d+도,) (?=\d)/g,"$1\u00a0").replace(/ (수) (있|없)/g,"\u00a0$1\u00a0$2").replace(/(배기) (설비)|(전기) (용량)|(우유) (거품)|(쓴)맛의 (균형)|(다시) (만들어) (봐요)|(볶을) (수)|(마음에) (든) (맛은)/g,m=>m.replace(/ /g,"\u00a0")).replace(/ (봐요|봐|써요|쓸|때|것|곳)(?=[.,\s]|$)/g,"\u00a0$1");
+/* 마침표로 끝난 문장은 다음 줄에서 새로 시작합니다 */
+const tie=t=>glue(t).split(/(?<=[.!?])\s+/).map(x=>`<span class="ln">${x}</span>`).join("");
+
+/* ───────── 봉투 그림 ───────── */
+const spin=(n,s,o=0)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${o+i*360/n})">${s}</g>`).join("");
+const almond=(x,y,r,m,b)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0-30C17-14 20 8 12 20 6 28-6 28-12 20-20 8-17-14 0-30Z" fill="${m}"/><path d="M0-20V18M-7-8C-10 2-9 10-6 17M7-8C10 2 9 10 6 17" stroke="${b}" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`;
+const motif={
+  nutty:p=>almond(-19,8,-24,p.mark,p.bag)+almond(20,-4,28,p.mark,p.bag),
+  chocolate:p=>`<g transform="rotate(-14)">${[0,1,2,3,4,5].map(i=>{const x=-29+(i%2)*30,y=-44+(i/2|0)*30;return`<rect x="${x}" y="${y}" width="28" height="28" rx="4" fill="${p.mark}"/><rect x="${x+6}" y="${y+6}" width="16" height="16" rx="2" fill="${p.shade}" opacity=".28"/>`}).join("")}</g>`,
+  fruity:p=>`<circle r="39" fill="${p.mark}"/><circle r="33" fill="${p.shade}" opacity=".35"/>${spin(8,`<path d="M0-7 7.6-24Q0-32-7.6-24Z" fill="${p.mark}" stroke="${p.mark}" stroke-width="2" stroke-linejoin="round"/>`)}`,
+  floral:p=>spin(5,`<path d="M0-3C-19-15-17-40 0-41 17-40 19-15 0-3Z" fill="${p.mark}"/><path d="M0-10V-26" stroke="${p.bag}" stroke-width="1.8" stroke-linecap="round"/>`)+`<circle r="7.5" fill="#f3bd16"/>`,
+  bold:p=>spin(8,`<path d="M0-5C-10-14-9-28 0-42 9-28 10-14 0-5Z" fill="${p.mark}"/><ellipse cy="-20" rx="3.4" ry="6" fill="${p.shade}"/>`)+`<circle r="6" fill="${p.mark}"/>`,
+  juicy:p=>`<path d="M0 42C-22 30-37 6-32-12-28-26-10-27 0-19 10-27 28-26 32-12 37 6 22 30 0 42Z" fill="${p.mark}"/>${[[-17,-6],[0,-4],[17,-6],[-10,9],[10,9],[0,23]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2" ry="3.4" fill="${p.bag}"/>`).join("")}<path d="M0-17C-9-13-19-16-23-25-14-28-8-27-4-24L-2-38H4L4-24C8-27 14-28 23-25 19-16 9-13 0-17Z" fill="#5f9a4a"/>`
+};
+const bag=k=>{const p=profiles[k];return`<svg viewBox="0 0 200 270" aria-hidden="true">
+<ellipse cx="104" cy="252" rx="84" ry="9" fill="#1d1d1f" opacity=".16"/>
+<path d="M32 30H168C166 62 178 92 179 130L175 240Q174 252 162 252H38Q26 252 25 240L21 130C22 92 34 62 32 30Z" fill="${p.bag}"/>
+<path d="M168 30C166 62 178 92 179 130L175 240Q174 252 162 252H144C158 205 160 90 148 30Z" fill="${p.shade}"/>
+<path d="M44 48C44 78 33 104 33 134L36 226" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".26"/>
+<path d="M30 12H170V34H30Z" fill="${p.shade}"/><path d="M30 12H170V17H30Z" fill="#fff" opacity=".2"/>
+<path d="M36 41H164" stroke="${p.shade}" stroke-width="1.5"/>
+<circle cx="100" cy="62" r="6" fill="${p.shade}"/><circle cx="100" cy="62" r="2" fill="${p.bag}"/>
+<g transform="translate(98 136) scale(1.14)">${motif[k](p)}</g>
+<path d="M66 208H130M78 220H118" stroke="${p.mark}" stroke-width="4" stroke-linecap="round"/></svg>`};
+
+/* ───────── 저장: 이 기기에만 보관 ───────── */
+const KEY="bean-finder";
+let st={answers:[],step:0,result:null};
+const valid=s=>s&&Array.isArray(s.answers)&&s.answers.length<=questions.length&&s.answers.every(i=>Number.isInteger(i)&&i>=0&&i<4);
+const take=s=>{if(!valid(s))return;st={answers:s.answers,step:Math.min(Math.max(s.step|0,0),s.answers.length,questions.length-1),
+  result:s.result&&profiles[s.result.key]&&profiles[s.result.second]?s.result:null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+try{take(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+
+/* 답변 전체로 매번 새로 계산하므로 이전으로 돌아가도 점수가 어긋나지 않습니다 */
+const rank=ans=>{
+  const s={nutty:0,chocolate:0,fruity:0,floral:0,bold:0,juicy:0};
+  ans.forEach((c,i)=>{const[,,k,pt]=questions[i].a[c];s[k]+=pt;
+    if(k==="fruity")s.juicy+=.35;if(k==="floral")s.fruity+=.25;if(k==="bold")s.nutty+=.2});
+  return Object.entries(s).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+};
+
+const $=s=>document.querySelector(s),app=$("#app"),keys=Object.keys(profiles);
+const check=`<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M2 7l3 3 6-7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const chev=d=>`<svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="${d<0?"M9 2 3 9l6 7":"M3 2l6 7-6 7"}" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const source=`<div class="foot">진단 설계 참고: Specialty Coffee Association의 Coffee Taster's Flavor Wheel 활용 원칙, 로스팅 정도와 감각 특성 관련 자료를 바탕으로 소비자용 질문으로 재구성한 프로그램입니다.</div>`;
+let installEvt=null;
+const isPwa=!!$("link[rel=manifest]"),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,ios=/iPhone|iPad/.test(navigator.userAgent);
+
+const dateText=t=>{const d=new Date(t);return`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`};
+const card=k=>{const p=profiles[k];return`<button class="bean" style="background:${p.ground}" data-go="bean-${k}"><small>${p.type}</small><b>${p.name}</b><em>${p.tags.slice(0,3).join(", ")}</em>${bag(k)}</button>`};
+const shelf=(title,list)=>`<section class="sec"><div class="in head"><h2>${title}</h2><div class="arrows"><button data-sl="-1" aria-label="이전 원두">${chev(-1)}</button><button data-sl="1" aria-label="다음 원두">${chev(1)}</button></div></div><div class="shelf">${list.map(card).join("")}</div></section>`;
+
+function home(){
+  const mid=st.answers.length>0,r=st.result;
+  return`<div class="in"><section class="hero"><div><h1 tabindex="-1">나에게 맞는 원두 찾기.</h1>
+    <p>${tie("산지 이름을 외우지 않아도 괜찮아요. 질문 8개로 내 취향에 가까운 원두를 추천해드립니다.")}</p>
+    <div class="go"><button class="pill" data-act="${mid?"resume":"start"}">${mid?`${st.step+1}번 질문부터 이어하기`:r?"다시 진단하기":"진단 시작하기"}</button>${mid?`<button class="pill quiet" data-act="start">처음부터</button>`:""}<button class="pill quiet" data-act="install" ${installEvt?"":"hidden"}>앱 설치하기</button></div>
+    ${isPwa&&ios&&!standalone?`<p style="font-size:18.2px">아이폰에서는 Safari의 공유 버튼을 누른 뒤 ‘홈 화면에 추가’를 선택하면 앱으로 설치됩니다.</p>`:""}</div>
+    <div class="stage">${bag("fruity")}${bag("chocolate")}${bag("juicy")}</div></section>
+    ${r?`<button class="last" data-go="result"><span style="background:${profiles[r.key].ground}">${bag(r.key)}</span><div><small>내 결과 · ${dateText(r.at)}</small><b>${profiles[r.key].name}</b></div></button>`:""}</div>
+  ${shelf(`원두 둘러보기. <span>여섯 가지 취향, 여섯 가지 원두.</span>`,keys)}
+  <section class="sec in"><h2>취향을 읽는 네 가지. <span>알고 고르면 더 쉬워요.</span></h2><div class="traits">
+    ${[["산미","신맛만 뜻하지 않아요. 밝고 생생한 인상까지 포함합니다."],["바디","입안에서 얼마나 가볍거나 묵직하게 느껴지는지를 말합니다."],["단맛","초콜릿, 카라멜, 과일처럼 달콤하게 다가오는 인상입니다."],["로스팅","진해질수록 쌉쌀함이 커지고 산미와 과일 인상은 줄어드는 편입니다."]].map(([a,b])=>`<div><h3>${a}</h3><p>${tie(b)}</p></div>`).join("")}</div>${source}</section>`;
+}
+function quiz(){
+  const i=st.step,q=questions[i];
+  return`<div class="in quiz"><div><div class="n">질문 ${i+1} / ${questions.length}</div><h1 tabindex="-1">${q.q}</h1><p>${tie(q.d)}</p></div>
+  <div class="opts" role="group" aria-label="답변">${q.a.map((a,n)=>`<button class="opt" data-pick="${n}" aria-pressed="${st.answers[i]===n}"><span><b>${a[0]}</b><small>${a[1]}</small></span><i>${check}</i></button>`).join("")}</div></div>`;
+}
+function detail(k,r){
+  const p=profiles[k],s=p.scores;
+  return`<div class="in"><section class="top" style="background:${p.ground}"><div><small>${r?`${dateText(r.at)} 진단 결과`:p.type}</small><h1 tabindex="-1">${p.name}</h1>
+    <p>${r?`<b class="ln">${p.type}</b>`:""}${tie(p.subtitle)}</p><div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join("")}</div></div>${bag(k)}</section>
+  <section class="sec"><h2>맛의 균형. <span>100에 가까울수록 강해요.</span></h2><dl class="bento"><div class="w6" style="--c:${p.meter}">
+    ${[["산미",s.acidity],["바디",s.body],["단맛",s.sweet],["로스팅",s.roast]].map(([n,v])=>`<div class="meter" style="--v:${v}%"><span>${n}</span><i></i><span>${v}</span></div>`).join("")}</div></dl></section>
+  <section class="sec"><h2>원두 자세히 보기.</h2><dl class="bento">
+    ${[["w6","대표적으로 기대할 수 있는 향미",p.tasting],["w3","원산지",p.origin],["w3","품종",p.variety],["w3","가공 방식",p.process],["w3","추천 로스팅",p.roast],["w3","추천 추출 방식",p.brew],["w3","잘 어울리는 디저트",p.food]].map(([c,a,b])=>`<div class="${c}"><dt>${a}</dt><dd>${b}</dd></div>`).join("")}
+    <div class="w6 search"><div><dt>구매할 때 이렇게 검색해보세요</dt><dd>${p.name}</dd></div><button class="pill" style="color:var(--ink)" data-copy="${p.name}">이름 복사</button></div></dl>
+    <div class="acts">${r?`<button class="pill" data-act="share">결과 공유하기</button><button class="pill quiet" data-act="start">다시 진단하기</button>`:`<button class="pill" data-act="${st.answers.length?"resume":"start"}">내 취향 진단하기</button>`}</div>
+    <p class="note">${tie("표시된 향미는 해당 산지·품종·가공방식에서 흔히 기대할 수 있는 대표적 방향입니다. 실제 판매 원두는 농장, 수확연도, 고도, 로스팅, 추출에 따라 맛이 달라질 수 있습니다. 결과는 특정 상품을 보증하는 것이 아니라 원두를 고를 때 사용할 수 있는 취향 가이드입니다.")}</p></section></div>
+  ${shelf(r?`다음으로 추천하는 원두. <span>이것도 잘 맞을 거예요.</span>`:`다른 원두도 보기.`,r?[r.second,...keys.filter(x=>x!==k&&x!==r.second)]:keys.filter(x=>x!==k))}
+  <div class="in">${source}</div>`;
+}
+
+const machineHead=m=>`<div class="mhead"><h1 tabindex="-1">${m.tab}.</h1><p>코리아요리아트아카데미 바리스타 수업에서 직접 다뤄보는 장비입니다.</p></div>`;
+const ico=d=>`<svg class="ri" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const rowIcon=[ico('<path d="M12 18V7a4 4 0 0 1 8 0v11a7 7 0 1 1-8 0Z"/><path d="M16 12v11"/><circle cx="16" cy="23.5" r="2" fill="currentColor"/>'),ico('<rect x="5" y="9" width="22" height="16" rx="7"/><path d="M11 9V5M21 9V5M9 18c2.300-2 4.600-2 7 0s4.700 2 7 0"/>'),ico('<path d="M9 5c-4 4 4 6 0 11M16 5c-4 4 4 6 0 11M23 5c-4 4 4 6 0 11M6 22h20l-2 5H8Z"/>'),ico('<path d="M5 13 7.500 6h17L27 13M7 14v12h18V14M13 26v-7h6v7"/><path d="M5 13a3.600 3.600 0 0 0 7.300 0 3.600 3.600 0 0 0 7.400 0 3.600 3.600 0 0 0 7.300 0Z"/>')];
+const tick=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1d4b3c"/><path d="M7 12.500l3.500 3.500L17.500 8.500" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* 숫자가 든 말(약 93℃, 30초~1분)은 줄 끝에서 갈라지지 않게 */
+const keep=t=>t.replace(/약 \S*\d\S*/g,x=>`<span style="white-space:nowrap">${x}</span>`);
+const partCard=c=>c.wide?`<article class="part w6 wide"><div><h3>${c.part}</h3><strong>${tie(c.hook)}</strong><p>${tie(c.text)}</p></div>${c.wide}<small>${tie(c.note)}</small></article>`:`<article class="part w${c.w}${c.end?" end":""}${c.list?" list":""}"><figure>${c.img?`<img decoding="sync" src="${c.img}" alt="">`:c.art}${c.chip?`<b class="chip">${c.chip}</b>`:""}${(c.pins||[]).map(([x,y,t])=>`<span style="left:${x}%;top:${y}%">${t}</span>`).join("")}</figure><div><h3>${c.part}</h3><strong>${tie(c.hook)}</strong><p>${tie(c.text)}</p></div></article>`;
+const machineBody=m=>machineHead(m)+(!m.lead?`<section class="mach"><div class="soon"><h2>${m.tab}</h2><p>제품 소개를 준비하고 있어요.</p></div></section>`:
+  `<section class="mach"><div class="mtop"><div><small>${m.kind}</small><h2>${m.name}</h2><p>${tie(m.lead)}</p></div><img decoding="sync" src="${m.img}" alt="${m.alt}"></div>
+  ${m.stats?`<div class="stats">${m.stats.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>`:""}
+  <div class="parts">${m.cards.map(partCard).join("")}</div>
+  ${m.table?`<div class="cmp"><h3>${m.table.title}</h3><div class="tb"><table><thead><tr><th scope="col">${m.table.head[0]}</th><th scope="col"><img decoding="sync" src="${m.table.img}" alt="">${m.table.head[1]}<small>${m.table.sub[0]}</small></th><th scope="col"><img decoding="sync" src="${m.img}" alt="">${m.table.head[2]}<small>${m.table.sub[1]}</small></th></tr></thead><tbody>${m.table.rows.map(([a,b,b2,c,c2],i)=>`<tr><th scope="row">${rowIcon[i]}${a}</th><td><b>${b}</b><small>${keep(b2)}</small></td><td>${tick}<b>${c}</b><small>${c2}</small></td></tr>`).join("")}</tbody></table></div><p>${tie(m.table.note)}</p></div>`:""}
+  <div class="cls"><h3>수업에서는</h3><p>${tie(m.cls)}</p></div>
+  <p class="note">부품 속 그림은 이해를 돕기 위해 그린 것으로 실제 모습과 다를 수 있습니다.</p></section>`);
+/* 주소에 고른 장비가 없으면 소개가 있는 첫 장비를 보여줍니다 */
+const machineOf=h=>machines.find(m=>h==="machines-"+m.id)||machines.find(m=>m.lead);
+const machinePage=cur=>`<div class="in"><div class="picks" role="group" aria-label="장비 선택">${machines.map(m=>`<button data-mach="${m.id}" aria-pressed="${m===cur}">${m.tab}</button>`).join("")}</div>
+  <div id="mach" aria-live="polite">${machineBody(cur)}</div></div>`;
+function pickMachine(b){
+  history.replaceState(null,"","#machines-"+b.dataset.mach);
+  app.querySelectorAll("[data-mach]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("#mach").innerHTML=machineBody(machineOf(route()));
+  b.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
+}
+
+/* ───────── 사진 미리 준비: 앱을 열 때 모두 펼쳐 두어 화면을 옮겨도 바로 보입니다 ───────── */
+const ready=[...new Set([...machines.flatMap(m=>[m.img,m.table?.img,...(m.cards||[]).map(c=>c.img)]),...[1,2,3,4,5,6].map(i=>`img/bean${i}.webp`)])].filter(Boolean).map(src=>{const i=new Image();i.decoding="sync";i.src=src;i.decode?.().catch(()=>{});return i});
+
+/* ───────── 화면 이동: 휴대폰의 뒤로 가기 버튼도 동작합니다 ───────── */
+let lock=false;
+const route=()=>location.hash.slice(1);
+const go=h=>{if(route()===h)draw();else location.hash=h};
+function draw(){
+  lock=false;
+  const h=route(),k=h.startsWith("bean-")?h.slice(5):"";
+  const inQuiz=h==="quiz",inRes=h==="result"&&st.result,inMac=/^machines(-|$)/.test(h);
+  app.innerHTML=`<div class="view">${inQuiz?quiz():inRes?detail(st.result.key,st.result):profiles[k]?detail(k):inMac?machinePage(machineOf(h)):home()}</div>`;
+  $("#bar").hidden=!inQuiz;$("#bar").ariaValueNow=st.step;$("#bar i").style.width=(inQuiz?st.step/questions.length*100:0)+"%";
+  const L=$("#navL"),R=$("#navR"),M=$("#navM");M.hidden=inQuiz;(inMac?M:L).setAttribute("aria-current","page");(inMac?L:M).removeAttribute("aria-current");
+  L.textContent=inQuiz&&st.step>0?"이전 질문":"원두 찾기";L.dataset.act=inQuiz&&st.step>0?"prev":"home";
+  R.textContent=inQuiz?"닫기":inRes?"처음으로":st.result?"내 결과":"";R.hidden=!R.textContent;R.dataset.act=inQuiz||inRes?"home":"result";
+  if(inMac){const w=$(".picks"),b=w.querySelector("[aria-pressed=true]");w.scrollLeft=b.offsetLeft-(w.clientWidth-b.offsetWidth)/2}
+  scrollTo(0,0);
+}
+const show=()=>{draw();app.querySelector("h1")?.focus({preventScroll:true})};
+addEventListener("hashchange",show);
+
+/* ───────── 손가락으로 밀어서 넘기기 ─────────
+   원두 찾기 ↔ 에스프레소 ↔ 로스팅 ↔ 정수 필터 순서. 원두 상세는 원두끼리, 질문은 이전·다음 질문으로 넘어갑니다 */
+const beside=d=>{
+  const h=route(),k=h.startsWith("bean-")?h.slice(5):"";
+  if(h==="quiz"){const n=st.step+d;return !lock&&n>=0&&n<questions.length&&(d<0||st.answers[st.step]!==undefined)?()=>{st.step=n;save();draw()}:null}
+  if(profiles[k]){const n=keys[keys.indexOf(k)+d];return n?()=>{history.replaceState(null,"","#bean-"+n);draw()}:null}
+  if(h==="result")return null;
+  const list=["",...machines.map(m=>"machines-"+m.id)],i=/^machines/.test(h)?list.indexOf("machines-"+machineOf(h).id):0,n=list[i+d];
+  return n===undefined?null:()=>{history.replaceState(null,"",n?"#"+n:location.pathname+location.search);draw()};
+};
+let sw=null;
+app.addEventListener("touchstart",e=>{
+  const t=e.touches[0];sw=null;
+  if(e.touches.length>1||t.clientX<22||t.clientX>innerWidth-22)return;
+  const box=e.target.closest(".shelf,.picks");if(box&&box.scrollWidth>box.clientWidth+2)return;
+  sw={x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0,v:app.firstElementChild};
+},{passive:true});
+app.addEventListener("touchmove",e=>{
+  if(!sw)return;if(e.touches.length>1){sw.v.style.transform="";sw=null;return}
+  const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(!sw.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){sw=null;return}if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.3)return;sw.on=true;sw.v.style.animation="none";sw.v.style.transition="none"}
+  sw.dx=dx;sw.v.style.transform=`translateX(${beside(dx<0?1:-1)?dx:dx*.18}px)`;
+},{passive:true});
+const letGo=e=>{
+  const s=sw;sw=null;if(!s||!s.on)return;
+  const d=s.dx<0?1:-1,next=beside(d),far=Math.abs(s.dx)>70||Math.abs(s.dx)>30&&Date.now()-s.t<260;
+  s.v.style.transition="transform .16s ease-out,opacity .16s";
+  if(e.type==="touchcancel"||!next||!far){s.v.style.transform="";return}
+  s.v.style.transform=`translateX(${-d*innerWidth}px)`;s.v.style.opacity="0";
+  setTimeout(()=>{if(app.firstElementChild!==s.v)return;next();app.firstElementChild.style.animation=`${d>0?"fromR":"fromL"} .24s cubic-bezier(.2,.7,.2,1)`},130);
+};
+app.addEventListener("touchend",letGo);app.addEventListener("touchcancel",letGo);
+
+let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2000)};
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){
+  const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();
+  let done=false;try{done=document.execCommand("copy")}catch(_){}a.remove();toast(done?ok:"복사하지 못했어요. 글자를 길게 눌러 복사해주세요.")}};
+
+const acts={
+  home:()=>go(""),machines:()=>go("machines"),result:()=>go("result"),resume:()=>go("quiz"),
+  start(){st.answers=[];st.step=0;save();go("quiz")},
+  prev(){st.step=Math.max(0,st.step-1);save();show()},
+  async install(){if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;draw()},
+  async share(){const p=profiles[st.result.key],text=`내 커피 취향은 ‘${p.type}’\n추천 원두: ${p.name}\n향미: ${p.tasting}`;
+    if(isPwa&&navigator.share){try{await navigator.share({title:"나에게 맞는 원두 찾기",text,url:location.href.split("#")[0]});return}catch(e){if(e.name==="AbortError")return}}
+    copy(text,"결과를 복사했어요. 원하는 곳에 붙여넣으세요.")}
+};
+function pick(n){
+  if(lock)return;lock=true;
+  const i=st.step;st.answers[i]=n;
+  app.querySelectorAll(".opt").forEach((b,x)=>b.setAttribute("aria-pressed",x===n));
+  $("#bar i").style.width=(i+1)/questions.length*100+"%";
+  const last=i===questions.length-1;
+  if(last){const o=rank(st.answers);st={answers:[],step:0,result:{key:o[0],second:o[1],at:Date.now()}}}else st.step=i+1;
+  save();
+  setTimeout(()=>{if(route()!=="quiz")return;if(last){history.replaceState(null,"","#result");show()}else show()},300);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.pick!==undefined)pick(+d.pick);else if(d.mach)pickMachine(b);else if(d.go)go(d.go);else if(d.copy)copy(d.copy,"원두 이름을 복사했어요.");
+  else if(d.sl){const s=b.closest("section").querySelector(".shelf");s.scrollBy({left:d.sl*316,behavior:"smooth"})}
+  else if(d.act)acts[d.act]();
+});
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=app.querySelector("[data-act=install]");if(b)b.hidden=false});
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>st);
+if(hot?.ready)hot.ready(d=>{take(d);draw()});else draw();
+}
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const S=navigator.serviceWorker,had=!!S.controller;let used=false,fresh=false;addEventListener("pointerdown",()=>used=true,{once:true});S.addEventListener("controllerchange",()=>{if(!had)return;if(used)fresh=true;else location.reload()});S.register("sw.js",{updateViaCache:"none"}).then(r=>document.addEventListener("visibilitychange",()=>{if(document.hidden){if(fresh)location.reload()}else r.update().catch(()=>{})})).catch(()=>{})}</script>
+</body>
+</html>
